@@ -1,78 +1,93 @@
-# Communities Feature — Design
+# Community Core - Design
 
 ## Overview
 
-The Communities feature lets people discover and create groups around shared interests or needs. The first implementation uses a NestJS REST API and an in-memory store so the endpoints can be exercised before a database is selected. Data is reset when the server restarts.
+Community Core allows residents and other groups to create and participate in communities. The first version uses a NestJS REST API and in-memory storage so that the core endpoints can be tested before a database and authentication system are added. Data is temporary and resets when the server restarts.
+
+## User Stories
+
+- As a resident, I want to join my estate's community, so that I can connect with neighbours, share useful information and take part in local activities.
+- As a resident, I want to search for communities by name, so that I can find my estate, school or cooperative.
+- As a resident, I want to view community details, so that I can understand its purpose before joining.
+- As a registered user, I want to create a community, so that people with a shared interest or location can connect.
+- As a community owner, I want to manage members and moderators, so that the community remains organised and safe.
+- As a moderator, I want to review reported content, so that community guidelines are followed.
+- As a platform administrator, I want to manage community records, so that the platform remains reliable and safe.
 
 ## Roles
 
-### Application-level roles
-- **Guest:** an unauthenticated visitor who can browse communities.
-- **Registered user:** an authenticated person who can create communities and participate in them.
-- **Platform administrator:** manages platform-wide safety, access and community records.
+| Level | Role | Can do |
+|---|---|---|
+| Platform | Guest | Browse and search public communities |
+| Platform | Registered user | Create communities and participate in communities |
+| Platform | Platform administrator | Manage platform users and community records |
+| Community | Owner | Update community details, manage membership and appoint moderators |
+| Community | Moderator | Help enforce rules and review reported content |
+| Community | Member | View community content and participate in activities |
 
-### Community-level roles
-- **Owner:** creates a community and manages its settings and membership.
-- **Moderator:** helps enforce community rules and reviews member contributions.
-- **Member:** joins a community and participates in its activities.
+> Note: Authentication and role-based authorization are planned work. The current Week 1 API endpoints are publicly accessible and do not yet enforce these permissions.
 
-## User stories
+## Entities
 
-1. As a guest, I want to browse all communities so that I can discover groups relevant to me.
-2. As a guest, I want to search communities by name so that I can find a particular group quickly.
-3. As a registered user, I want to create a community with a name, description and type so that people can gather around a shared purpose.
-4. As a registered user, I want to view a community by its ID so that I can read its details.
-5. As a member, I want to join a public community so that I can participate in its discussions and activities.
-6. As a member, I want to leave a community so that I can stop receiving its updates.
-7. As a community owner, I want to appoint moderators so that the community can be managed responsibly.
-8. As a moderator, I want to review reported content so that community rules are upheld.
-9. As a platform administrator, I want to manage community records so that the platform remains safe and organised.
+### User
 
-## Core entities
+- `id`: unique identifier
+- `email`: unique email address
+- `passwordHash`: securely hashed password (never store a plain-text password)
+- `displayName`: name shown to other users
+- `role`: platform role
+- `profile`: object containing:
+  - `bio`: short description
+  - `location`: user's town, estate or area
+  - `skills[]`: list of skills
 
-| Entity | Fields |
-|---|---|
-| User | `id` (UUID), `name` (string), `email` (string, unique), `passwordHash` (string), `createdAt` (ISO date-time) |
-| Community | `id` (UUID), `name` (string), `description` (string), `type` (string), `createdAt` (ISO date-time), `ownerId` (UUID) |
-| Membership | `id` (UUID), `userId` (UUID), `communityId` (UUID), `role` (owner/moderator/member), `joinedAt` (ISO date-time), `status` (active/pending/left) |
-| Post | `id` (UUID), `communityId` (UUID), `authorId` (UUID), `body` (string), `createdAt` (ISO date-time), `updatedAt` (ISO date-time) |
-| Comment | `id` (UUID), `postId` (UUID), `authorId` (UUID), `body` (string), `createdAt` (ISO date-time), `updatedAt` (ISO date-time) |
+### Community
 
-## API endpoints
+- `id`: unique identifier
+- `name`: community name
+- `description`: purpose and details
+- `type`: `estate`, `school`, `cooperative` or `other`
+- `createdAt`: date and time of creation
+- `ownerId`: identifier of the user who owns the community
 
-All routes are prefixed with `/api`.
+### Membership
 
-| Method | Endpoint | Purpose | Success response |
+- `id`, `userId`, `communityId`
+- `role`: owner, moderator or member
+- `joinedAt`: date and time the user joined
+- `status`: active, pending or left
+
+### Post and Comment
+
+- A Post belongs to a Community and records its author, body and timestamps.
+- A Comment belongs to a Post and records its author, body and creation time.
+
+## API
+
+All endpoints use the global `/api` prefix.
+
+| Method | URL | Purpose | Who can call it |
 |---|---|---|---|
-| GET | `/api/communities` | List all communities; optional `?name=` substring search | `200 OK`, array of Community |
-| GET | `/api/communities/:id` | Retrieve one community | `200 OK`, Community; `404 Not Found` if absent |
-| POST | `/api/communities` | Create a community | `201 Created`, created Community |
+| GET | `/api/communities` | List all communities | Guest or registered user |
+| GET | `/api/communities?search=umoja` | Search community names | Guest or registered user |
+| GET | `/api/communities/:id` | Get one community; returns 404 if it does not exist | Guest or registered user |
+| POST | `/api/communities` | Create a community | Intended for registered users; currently unauthenticated in this first version |
 
-### Create community request
-
-```json
-{
-  "name": "Book Club",
-  "description": "A community for readers",
-  "type": "interest"
-}
-```
-
-### Community response shape
+### Example create request
 
 ```json
 {
-  "id": "generated-uuid",
-  "name": "Book Club",
-  "description": "A community for readers",
-  "type": "interest",
-  "createdAt": "2026-12-07T09:00:00.000Z"
+  "name": "Umoja Residents",
+  "description": "Umoja estate, Nairobi",
+  "type": "estate"
 }
 ```
 
-## Implementation notes and next steps
+A successful POST returns `201 Created`. Successful GET requests return `200 OK`. A request for an unknown community ID returns `404 Not Found`.
 
-- The current service stores records in memory; replace it with a database-backed repository for persistence.
-- Add request validation, authentication and authorization before production use.
-- Enforce community-level permissions for owner and moderator actions as those endpoints are introduced.
-- Add pagination and sorting to the collection endpoint as the number of communities grows.
+## Implementation Notes and Next Steps
+
+- The current service uses an in-memory store; records are lost when the server restarts.
+- Add DTO validation, authentication and authorization before production use.
+- Connect the entities to a database for persistent storage.
+- Add membership, posts and comments endpoints in later development stages.
