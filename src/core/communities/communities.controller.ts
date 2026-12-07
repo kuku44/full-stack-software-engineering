@@ -8,8 +8,8 @@ export class CommunitiesController {
   constructor(private readonly communitiesService: CommunitiesService) {}
 
   @Get()
-  findAll(@Query('name') name?: string): Community[] {
-    return this.communitiesService.findAll(name);
+  findAll(@Query('search') search?: string): Community[] {
+    return this.communitiesService.findAll(search);
   }
 
   @Get(':id')
