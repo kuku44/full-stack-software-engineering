@@ -1,40 +1,49 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { Community } from './community.type';
+
+export type CommunityType = 'estate' | 'school' | 'cooperative' | 'other';
+
+export interface Community {
+  id: string;
+  name: string;
+  description: string;
+  type: CommunityType;
+  createdAt: Date;
+}
 
 @Injectable()
 export class CommunitiesService {
   private communities: Community[] = [];
 
   findAll(search?: string): Community[] {
-    if (!search) {
-      return this.communities;
-    }
+    if (!search) return this.communities;
 
-    return this.communities.filter((community) =>
-      community.name.toLowerCase().includes(search.toLowerCase()),
+    const term = search.toLowerCase();
+
+    return this.communities.filter((c) =>
+      c.name.toLowerCase().includes(term),
     );
   }
 
   findOne(id: string): Community {
-    const community = this.communities.find(
-      (community) => community.id === id,
-    );
+    const community = this.communities.find((c) => c.id === id);
 
     if (!community) {
-      throw new NotFoundException('Community not found');
+      throw new NotFoundException(`Community ${id} not found`);
     }
 
     return community;
   }
 
-  create(data: Omit<Community, 'id' | 'createdAt'>): Community {
+  create(input: {
+    name: string;
+    description: string;
+    type: CommunityType;
+  }): Community {
     const community: Community = {
       id: randomUUID(),
-      name: data.name,
-      description: data.description,
-      type: data.type,
       createdAt: new Date(),
+      ...input,
     };
 
     this.communities.push(community);

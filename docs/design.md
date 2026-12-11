@@ -1,81 +1,87 @@
-# Communities Module Design Document
+# Community Core - Design
 
-## 1. User Stories
+## User Stories
 
-1. As a user, I want to view all available communities so that I can discover groups that interest me.
-2. As a user, I want to search communities by name so that I can find specific communities easily.
-3. As a user, I want to view a community's details so that I can understand its purpose.
-4. As a user, I want to create a community so that people with similar interests can connect.
-5. As a community owner, I want to manage my community so that it remains organized.
-6. As a community member, I want to participate in communities so that I can share knowledge and interact with others.
+1. As a resident, I want to join my estate's community so that I can connect with my neighbours.
+2. As a student, I want to join my school's community so that I can share information with other students.
+3. As a user, I want to discover available communities so that I can find groups that match my interests.
+4. As a user, I want to search communities by name so that I can find a specific community easily.
+5. As a community owner, I want to create a community so that people with shared interests can connect.
+6. As a community member, I want to participate in discussions so that I can exchange ideas and information.
+7. As a moderator, I want to manage community activities so that members follow community guidelines.
 
-## 2. Roles
+## Roles
 
-### Platform-Level Roles
+| Level | Role | Can do |
+|---|---|---|
+| Platform | Platform Admin | Manage users, communities, and platform settings |
+| Platform | Platform User | Discover, search, view, and create communities |
+| Community | Owner | Manage community settings and members |
+| Community | Moderator | Moderate discussions and maintain community guidelines |
+| Community | Member | View and participate in community discussions |
 
-- Platform Admin: Manages the overall platform, users, and communities.
-- Platform User: Can discover, search, view, and create communities.
+## Entities
 
-### Community-Level Roles
-
-- Owner: Creates and manages a community and controls its settings.
-- Moderator: Helps manage community activities and maintain community guidelines.
-- Member: Participates in community activities and discussions.
-
-## 3. Entities
-
-### 1. User
+### User
 - id: string
-- name: string
 - email: string
+- passwordHash: string
+- displayName: string
+- role: string
+- profile:
+  - bio: string
+  - location: string
+  - skills: string[]
 - createdAt: Date
 
-### 2. Community
+### Community
 - id: string
 - name: string
 - description: string
-- type: string
+- type: CommunityType
 - createdAt: Date
 
-### 3. Membership
+### Membership
 - id: string
 - userId: string
 - communityId: string
 - role: string
 - joinedAt: Date
 
-### 4. Post
+### Post
 - id: string
 - userId: string
 - communityId: string
 - content: string
 - createdAt: Date
 
-### 5. Comment
+### Comment
 - id: string
 - postId: string
 - userId: string
 - content: string
 - createdAt: Date
 
-## 4. API
+## API
 
 Base URL: `/api`
 
-| Method | Endpoint | Description | Success Response |
+| Method | URL | Purpose | Who can call it? |
 |---|---|---|---|
-| GET | /api/communities | Retrieve all communities | 200 OK |
-| GET | /api/communities?search=technology | Search communities by name | 200 OK |
-| GET | /api/communities/:id | Retrieve a community by ID | 200 OK |
-| POST | /api/communities | Create a new community | 201 Created |
+| GET | /api/communities | Retrieve all communities | Platform User |
+| GET | /api/communities?search=umoja | Search communities by name | Platform User |
+| GET | /api/communities/:id | Retrieve one community | Platform User |
+| POST | /api/communities | Create a community | Platform User |
 
-### Error Responses
+### Response Codes
 
+- 200 OK: Successful GET request.
+- 201 Created: Community successfully created.
 - 400 Bad Request: Invalid community information.
-- 404 Not Found: Community with the requested ID does not exist.
+- 404 Not Found: Community does not exist.
 
 ### Data Storage
 
-The Communities Module initially stores community data in an in-memory array inside the CommunitiesService.
+Community records are stored in an in-memory array inside CommunitiesService.
 
-Data will be lost when the server restarts. In the future, MongoDB will replace the in-memory storage without requiring changes to the controller.
+Data will be lost when the server restarts. A database can replace the in-memory storage in a future version.

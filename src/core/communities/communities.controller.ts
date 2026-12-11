@@ -1,36 +1,29 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Query,
-} from '@nestjs/common';
-
-import { CommunitiesService } from './communities.service';
-import type { Community } from './community.type';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { CommunitiesService, CommunityType } from './communities.service';
 
 @Controller('communities')
 export class CommunitiesController {
-  constructor(
-    private readonly communitiesService: CommunitiesService,
-  ) {}
+  constructor(private readonly communities: CommunitiesService) {}
 
   @Get()
-  findAll(@Query('search') search?: string): Community[] {
-    return this.communitiesService.findAll(search);
+  findAll(@Query('search') search?: string) {
+    return this.communities.findAll(search);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string): Community {
-    return this.communitiesService.findOne(id);
+  findOne(@Param('id') id: string) {
+    return this.communities.findOne(id);
   }
 
   @Post()
   create(
     @Body()
-    data: Omit<Community, 'id' | 'createdAt'>,
-  ): Community {
-    return this.communitiesService.create(data);
+    body: {
+      name: string;
+      description: string;
+      type: CommunityType;
+    },
+  ) {
+    return this.communities.create(body);
   }
 }
